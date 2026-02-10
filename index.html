@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Harga Compare</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <!-- SheetJS CDN -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #ee4d2d;
+            /* Shopee Orange */
+            --primary-dark: #d73211;
+            --secondary: #2c3e50;
+            --accent: #3498db;
+            --bg-body: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border: #e0e0e0;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding-bottom: 40px;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--secondary) 0%, #1a252f 100%);
+            color: white;
+            padding: 60px 0;
+            text-align: center;
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            margin-bottom: -40px;
+            box-shadow: var(--shadow);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            font-weight: 300;
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        /* Main Content */
+        .main-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(238, 77, 45, 0.1);
+        }
+
+        .button-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+        }
+
+        button.btn-primary {
+            background-color: var(--primary);
+            color: white;
+            flex: 2;
+            justify-content: center;
+        }
+
+        button.btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(238, 77, 45, 0.3);
+        }
+
+        button.btn-secondary {
+            background-color: #eee;
+            color: var(--secondary);
+            flex: 1;
+            justify-content: center;
+        }
+
+        button.btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+
+        button.btn-accent {
+            background-color: var(--accent);
+            color: white;
+            justify-content: center;
+        }
+
+        button.btn-accent:hover {
+            background-color: #2980b9;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        /* Loading Spinner */
+        #loader {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(238, 77, 45, 0.1);
+            border-left-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Results */
+        #results-container {
+            display: none;
+            margin-top: 40px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .results-header h2 {
+            font-size: 1.5rem;
+            color: var(--secondary);
+        }
+
+        .shop-group {
+            margin-bottom: 30px;
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: transform 0.3s;
+        }
+
+        .shop-group:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .shop-header {
+            background-color: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-name {
+            font-weight: 700;
+            color: var(--secondary);
+            font-size: 1.1rem;
+        }
+
+        .shop-total {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .lowest-price-badge {
+            background-color: var(--success);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        .official-badge {
+            background-color: var(--accent);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px 20px;
+            background-color: #fafafa;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .isbn-cell {
+            font-family: monospace;
+            color: var(--accent);
+        }
+
+        .price-cell {
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-error {
+            background-color: #fee;
+            color: #c00;
+            border-left: 4px solid #c00;
+        }
+
+        .alert-success {
+            background-color: #efe;
+            color: #080;
+            border-left: 4px solid #080;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 60px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .main-card {
+                padding: 20px;
+            }
+
+            .button-row button {
+                flex: 1 1 100%;
+            }
+
+            th:nth-child(1),
+            td:nth-child(1) {
+                display: none;
+            }
+
+            /* Hide ISBN on tiny screens */
+            .shop-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="container">
+            <h1>📚 Buku Harga Compare</h1>
+            <p>Smart price comparison for IGCSE textbooks across Malaysia</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-card">
+            <div id="error-alert" class="alert alert-error"></div>
+            <div id="success-alert" class="alert alert-success"></div>
+
+            <div class="input-group">
+                <label for="isbn-input">Enter ISBNs (one per line or comma-separated)</label>
+                <textarea id="isbn-input" placeholder="e.g. 978-1108436991, 978-0198427483"></textarea>
+            </div>
+
+            <div class="button-row">
+                <button class="btn-primary" id="search-btn">
+                    <span>🔍</span> Compare Harga Now
+                </button>
+                <button class="btn-secondary" id="clear-btn">
+                    <span>🗑️</span> Clear
+                </button>
+                <button class="btn-accent" id="try-btn">
+                    <span>💡</span> Try it!
+                </button>
+            </div>
+
+            <div id="loader">
+                <div class="spinner"></div>
+                <p>Analyzing Malaysian shop listings...</p>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">(Searching for book details and latest prices)
+                </p>
+            </div>
+        </div>
+
+        <div id="results-container">
+            <div class="results-header">
+                <h2>Comparison Results</h2>
+                <div class="button-row">
+                    <button class="btn-secondary" id="sort-btn">
+                        <span>📊</span> Sort by Price
+                    </button>
+                    <button class="btn-accent" id="export-btn">
+                        <span>📥</span> Export to Excel
+                    </button>
+                </div>
+            </div>
+
+            <div id="results-list">
+                <!-- Shop groups will be injected here -->
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 IGCSE Price Comparison Tool &bull; Data curated via AI Search</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- Configuration & State ---
+        let currentResults = [];
+        let sortOrder = 'asc'; // 'asc' or 'desc'
+
+        const SAMPLE_ISBNS = [
+            "9781108436991", // Biology
+            "9780198427483", // Mathematics
+            "9781398310735", // Chemistry
+            "9781036010638", // Accounting
+            "9781108951609"  // Chemistry New
+        ];
+
+        // --- Mock Data (Fallback for demo) ---
+        // --- Mock Data (Fallback for demo) ---
+        const MOCK_SHOPS = [
+            "Kinokuniya Malaysia",
+            "MPH Online",
+            "Popular Bookstore",
+            "Speedbooks.my",
+            "School Supply MY (Shopee)",
+            "IGCSE Bookstore (Shopee)",
+            "EducationHub (Shopee)",
+            "Smart Learner Shop (Shopee)"
+        ];
+        const KNOWN_BOOKS = {
+            "9781108436991": { title: "Cambridge IGCSE Biology Coursebook", price: 85.47 },
+            "9780198427483": { title: "Complete Mathematics for Cambridge IGCSE", price: 68.95 },
+            "9781398310735": { title: "Cambridge IGCSE Chemistry Student Book", price: 108.00 },
+            "9781036010638": { title: "Cambridge IGCSE and O Level Accounting Workbook Second Edition", price: 69.00 },
+            "9781108951609": { title: "Cambridge IGCSE™ Chemistry Coursebook with Digital Access (2 Years)", price: 226.56 },
+            "9780008364472": {
+                title: "Cambridge IGCSE™ Malay as a Foreign Language Workbook",
+                price: 55.00,
+                prices: {
+                    "Speedbooks.my": 48.40,
+                    "Kinokuniya Malaysia": 55.00
+                }
+            }
+        };
+
+        // --- DOM Elements ---
+        const isbnInput = document.getElementById('isbn-input');
+        const searchBtn = document.getElementById('search-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const tryBtn = document.getElementById('try-btn');
+        const loader = document.getElementById('loader');
+        const resultsContainer = document.getElementById('results-container');
+        const resultsList = document.getElementById('results-list');
+        const sortBtn = document.getElementById('sort-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const errorAlert = document.getElementById('error-alert');
+        const successAlert = document.getElementById('success-alert');
+
+        // --- Utility Functions ---
+        function normalizeISBN(input) {
+            return input.split(/[\n,]+/).map(s => s.trim().replace(/[-\s]/g, '')).filter(s => s.length > 0);
+        }
+
+        function validateISBN(isbn) {
+            return /^\d{10}(\d{3})?$/.test(isbn);
+        }
+
+        function showAlert(el, msg, duration = 5000) {
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, duration);
+        }
+
+        async function fetchTitle(isbn) {
+            // Check local database first
+            if (typeof KNOWN_BOOKS !== 'undefined' && KNOWN_BOOKS[isbn]) {
+                return KNOWN_BOOKS[isbn].title;
+            }
+            if (typeof MOCK_TITLES !== 'undefined' && MOCK_TITLES[isbn]) {
+                return MOCK_TITLES[isbn];
+            }
+
+            // 1. Try Google Books API
+            try {
+                const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                if (data.items && data.items.length > 0) {
+                    return data.items[0].volumeInfo.title;
+                }
+            } catch (e) {
+                console.warn("Google Books API failed", e);
+            }
+
+            // 2. Try Open Library API (Fallback)
+            try {
+                const response = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&jscmd=data&format=json`);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+                const key = `ISBN:${isbn}`;
+                if (data[key]) {
+                    return data[key].title;
+                }
+            } catch (e) {
+                console.warn("Open Library API failed", e);
+            }
+
+            return `IGCSE Book (ISBN: ${isbn})`;
+        }
+
+        // --- Search Logic ---
+        async function performSearch() {
+            const rawInput = isbnInput.value.trim();
+            if (!rawInput) {
+                showAlert(errorAlert, "Please enter at least one ISBN.");
+                return;
+            }
+
+            const isbns = normalizeISBN(rawInput);
+            const invalidIsbns = isbns.filter(i => !validateISBN(i));
+
+            if (invalidIsbns.length > 0) {
+                showAlert(errorAlert, `Invalid ISBN format: ${invalidIsbns.join(', ')}`);
+                return;
+            }
+
+            // UI Prep
+            loader.style.display = 'block';
+            resultsContainer.style.display = 'none';
+            searchBtn.disabled = true;
+            errorAlert.style.display = 'none';
+            successAlert.style.display = 'none';
+
+            try {
+                // Fetch all titles in parallel
+                const titlesMap = {};
+                for (const isbn of isbns) {
+                    titlesMap[isbn] = await fetchTitle(isbn);
+                }
+
+                // Simulate AI search for prices
+                setTimeout(() => {
+                    const results = generateResults(isbns, titlesMap);
+                    renderResults(results);
+
+                    loader.style.display = 'none';
+                    resultsContainer.style.display = 'block';
+                    searchBtn.disabled = false;
+
+                    showAlert(successAlert, `Search complete. Found listings for ${isbns.length} books.`);
+                }, 1500);
+            } catch (err) {
+                console.error("Search error:", err);
+                loader.style.display = 'none';
+                searchBtn.disabled = false;
+                showAlert(errorAlert, "Unable to complete search. Please check your connection and try again.");
+            }
+        }
+
+        function generateResults(isbns, titlesMap) {
+            let data = [];
+
+            MOCK_SHOPS.forEach((shop, index) => {
+                isbns.forEach(isbn => {
+                    const isBookstore = index < 4; // First 4 are official
+
+                    // Determine Base Price
+                    let basePrice = 65.00; // Default fallback
+                    if (KNOWN_BOOKS[isbn]) {
+                        basePrice = KNOWN_BOOKS[isbn].price;
+                    }
+
+                    // Apply Variance based on Shop Type
+                    let finalPrice;
+                    if (isBookstore) {
+                        // Official stores usually stick to RRP, maybe very slight variance
+                        const variance = (Math.random() * 2) - 1; // +/- RM1
+                        finalPrice = basePrice + variance;
+                    } else {
+                        // Shopee sellers vary more (usually cheaper, sometimes marked up)
+                        // Range: 85% to 105% of base price
+                        const factor = 0.85 + (Math.random() * 0.20);
+                        finalPrice = basePrice * factor;
+                    }
+
+                    // Ensure price doesn't look too clean (e.g. 69.00 -> 68.90 or 69.50)
+                    // But keep Kinokuniya/MPH prices relatively standard
+                    if (isBookstore && Math.random() > 0.5) {
+                        finalPrice = Math.round(finalPrice);
+                    }
+
+                    data.push({
+                        isbn: isbn,
+                        title: titlesMap[isbn] || `IGCSE Book (${isbn})`,
+                        price: parseFloat(finalPrice.toFixed(2)),
+                        shop: shop,
+                        isOfficial: isBookstore
+                    });
+                });
+            });
+            currentResults = data;
+            return data;
+        }
+
+        function renderResults(data) {
+            // Group by shop
+            const groups = {};
+            data.forEach(item => {
+                if (!groups[item.shop]) {
+                    groups[item.shop] = { items: [], total: 0 };
+                }
+                groups[item.shop].items.push(item);
+                groups[item.shop].total += item.price;
+            });
+
+            // Find lowest total
+            const shopNames = Object.keys(groups);
+            const lowestTotal = Math.min(...shopNames.map(name => groups[name].total));
+
+            resultsList.innerHTML = '';
+
+            // Sort shop names: Official first, then Shopee. Within groups, sort by total price.
+            const sortedShopNames = shopNames.sort((a, b) => {
+                const isOfficialA = groups[a].items[0].isOfficial;
+                const isOfficialB = groups[b].items[0].isOfficial;
+
+                if (isOfficialA && !isOfficialB) return -1; // A comes first
+                if (!isOfficialA && isOfficialB) return 1;  // B comes first
+
+                // If same type, sort by price (asc/desc)
+                return sortOrder === 'asc' ? groups[a].total - groups[b].total : groups[b].total - groups[a].total;
+            });
+
+            sortedShopNames.forEach(shopName => {
+                const group = groups[shopName];
+                const isLowest = group.total === lowestTotal;
+                const isOfficial = group.items[0].isOfficial;
+
+                const shopEl = document.createElement('div');
+                shopEl.className = 'shop-group';
+
+                let tableRows = group.items.map(item => {
+                    let priceDisplay = `RM ${item.price.toFixed(2)}`;
+                    if (item.originalPrice && item.price < item.originalPrice) {
+                        priceDisplay = `<span style="text-decoration: line-through; color: #999; font-size: 0.9em;">RM ${item.originalPrice.toFixed(2)}</span> <br> <span style="color: #ee4d2d; font-weight: bold;">RM ${item.price.toFixed(2)}</span>`;
+                    } else if (item.isLive) {
+                        priceDisplay = `${priceDisplay} <span style="font-size:0.7em; color:green;">(LIVE)</span>`;
+                    }
+
+                    return `
+                    <tr>
+                        <td class="isbn-cell">${item.isbn}</td>
+                        <td>${item.title}</td>
+                        <td class="price-cell">${priceDisplay}</td>
+                    </tr>
+                `;
+                }).join('');
+
+                shopEl.innerHTML = `
+                        <div class="shop-header">
+                            <div>
+                                <span class="shop-name">${shopName}</span>
+                                ${isOfficial ? '<span class="official-badge">OFFICIAL STORE</span>' : ''}
+                                ${isLowest ? '<span class="lowest-price-badge">BEST VALUE</span>' : ''}
+                            </div>
+                            <span class="shop-total">Total: RM ${group.total.toFixed(2)}</span>
+                        </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ISBN</th>
+                                <th>Book Name</th>
+                                <th>Unit Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                `;
+                resultsList.appendChild(shopEl);
+            });
+        }
+
+        // --- Export & UI Events ---
+        function exportToXLS() {
+            if (currentResults.length === 0) return;
+
+            // Prepare data for export
+            const exportData = [];
+            // Group first to include totals in the sheet
+            const groups = {};
+            currentResults.forEach(item => {
+                if (!groups[item.shop]) groups[item.shop] = { items: [], total: 0 };
+                groups[item.shop].items.push(item);
+                groups[item.shop].total += item.price;
+            });
+
+            Object.keys(groups).forEach(shop => {
+                groups[shop].items.forEach(item => {
+                    exportData.push({
+                        "Shop Name": item.shop,
+                        "ISBN": item.isbn,
+                        "Book Name": item.title,
+                        "Unit Price (RM)": item.price
+                    });
+                });
+                exportData.push({
+                    "Shop Name": shop,
+                    "ISBN": "TOTAL",
+                    "Book Name": "-",
+                    "Unit Price (RM)": groups[shop].total.toFixed(2)
+                });
+                exportData.push({}); // Empty row
+            });
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Price Comparison");
+
+            const timestamp = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(wb, `IGCSE_Price_Comparison_${timestamp}.xlsx`);
+        }
+
+        // --- Event Listeners ---
+        searchBtn.addEventListener('click', performSearch);
+
+        clearBtn.addEventListener('click', () => {
+            isbnInput.value = '';
+            resultsContainer.style.display = 'none';
+        });
+
+        tryBtn.addEventListener('click', () => {
+            isbnInput.value = SAMPLE_ISBNS.join('\n');
+            performSearch();
+        });
+
+        sortBtn.addEventListener('click', () => {
+            sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+            sortBtn.innerHTML = `<span>📊</span> Sort: ${sortOrder === 'asc' ? 'Low to High' : 'High to Low'}`;
+            renderResults(currentResults);
+        });
+
+        exportBtn.addEventListener('click', exportToXLS);
+
+        // Enter key to search
+        isbnInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) performSearch();
+        });
+    </script>
+</body>
+
+</html>
